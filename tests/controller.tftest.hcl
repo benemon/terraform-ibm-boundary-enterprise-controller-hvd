@@ -832,3 +832,12 @@ run "worker_secret_group_must_not_be_the_controllers" {
 
   expect_failures = [var.sm_boundary_worker_secret_group_id]
 }
+
+run "renewed_certificate_must_match_its_key" {
+  command = apply
+
+  assert {
+    condition     = alltrue([for script in local.user_data_rendered : can(regex("-checkend 86400\n# [^\n]*\n\\[\\[ \"\\$\\(openssl x509 -in \"\\$work/cert\\.pem\" -noout -pubkey \\| openssl sha256\\)\" == \"\\$\\(openssl pkey -in \"\\$work/key\\.pem\" -pubout \\| openssl sha256\\)\" \\]\\]\ninstall ", script))])
+    error_message = "The refresh must compare the certificate's public key with the private key before installing either."
+  }
+}

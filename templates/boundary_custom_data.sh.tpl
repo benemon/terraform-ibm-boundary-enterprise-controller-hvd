@@ -332,6 +332,8 @@ if cmp -s "$work/cert.pem" /etc/boundary.d/tls/cert.pem; then
   exit 0
 fi
 openssl x509 -in "$work/cert.pem" -noout -checkend 86400
+# A certificate that does not belong to the key would be served to no one's benefit; it is not installed.
+[[ "$(openssl x509 -in "$work/cert.pem" -noout -pubkey | openssl sha256)" == "$(openssl pkey -in "$work/key.pem" -pubout | openssl sha256)" ]]
 install -m 0400 -o boundary -g boundary "$work/key.pem" /etc/boundary.d/tls/key.pem
 install -m 0400 -o boundary -g boundary "$work/cert.pem" /etc/boundary.d/tls/cert.pem
 systemctl reload boundary
