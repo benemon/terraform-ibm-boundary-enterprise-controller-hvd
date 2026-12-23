@@ -59,11 +59,12 @@ The new instance has the same name and address. A running instance keeps the sta
 
 ## Deployment
 
-1. Deploy the prerequisites.
-1. Copy [`examples/default`](./examples/default), set `terraform.tfvars` from `terraform.tfvars.example`, and run `terraform init` and `terraform apply`.
+1. Deploy the prerequisites with the `terraform-ibm-prereqs` module. It writes `boundary-controller.auto.tfvars`, which sets this module's inputs for everything it created, including the controllers' security groups and the ingress workers' group that the controllers admit.
+1. Copy [`examples/default`](./examples/default) and that file into one directory, set the remaining inputs in `terraform.tfvars` from `terraform.tfvars.example`, and run `terraform init` and `terraform apply`.
 1. Deploy the workers with the worker module.
-1. Apply this module again with the ingress workers' security group in `sg_allow_ingress_boundary_9201`.
 1. Configure Boundary through the recovery key.
+
+Without the prereqs module's security groups, the module creates its own. The workers' group then exists only after the workers are deployed: apply this module again with it in `sg_allow_ingress_boundary_9201`.
 
 Each controller's startup script writes `/var/log/boundary-cloud-init.log`, which is also sent to Cloud Logs, and ends by waiting for Boundary to answer on its health endpoint. A controller that does not become healthy reports an error there.
 
