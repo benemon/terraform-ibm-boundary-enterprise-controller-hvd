@@ -99,6 +99,17 @@ variable "sm_boundary_secret_group_id" {
   nullable    = false
 }
 
+variable "sm_boundary_worker_secret_group_id" {
+  type        = string
+  description = "ID of an existing Secrets Manager secret group for the workers' secrets. The prereqs module creates one. The module stores there the API key that can use the worker-auth key and the settings a worker needs to join the controllers. When `null`, the module creates the group."
+  default     = null
+
+  validation {
+    condition     = var.sm_boundary_worker_secret_group_id == null ? true : var.sm_boundary_worker_secret_group_id != var.sm_boundary_secret_group_id
+    error_message = "The workers' secret group must not be the controllers': a worker can read everything in its group."
+  }
+}
+
 variable "additional_package_names" {
   type        = set(string)
   description = "List of additional repository package names to install."
@@ -171,6 +182,18 @@ variable "api_lb_subnet_ids" {
     condition     = length(setintersection(var.api_lb_subnet_ids, var.controller_subnet_ids)) == 0
     error_message = "The load balancer subnets must not include a controller subnet."
   }
+}
+
+variable "controller_security_group_id" {
+  type        = string
+  description = "ID of an existing security group for the controllers, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
+  default     = null
+}
+
+variable "api_lb_security_group_id" {
+  type        = string
+  description = "ID of an existing security group for the API load balancer, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
+  default     = null
 }
 
 variable "api_lb_is_internal" {
@@ -429,22 +452,4 @@ variable "cloud_logs_agent_version" {
   type        = string
   description = "Version of the IBM Cloud Logs agent to install on the controllers."
   default     = "1.9.2"
-}
-
-variable "controller_security_group_id" {
-  type        = string
-  description = "ID of an existing security group for the controllers, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
-  default     = null
-}
-
-variable "api_lb_security_group_id" {
-  type        = string
-  description = "ID of an existing security group for the API load balancer, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
-  default     = null
-}
-
-variable "sm_boundary_worker_secret_group_id" {
-  type        = string
-  description = "ID of an existing Secrets Manager secret group for the workers' secrets. The prereqs module creates one. The module stores there the API key that can use the worker-auth key and the settings a worker needs to join the controllers. When `null`, the module creates the group."
-  default     = null
 }

@@ -103,6 +103,11 @@ variable "sm_boundary_worker_secret_group_id" {
   type        = string
   description = "ID of an existing Secrets Manager secret group for the workers' secrets. The prereqs module creates one. The module stores there the API key that can use the worker-auth key and the settings a worker needs to join the controllers. When `null`, the module creates the group."
   default     = null
+
+  validation {
+    condition     = var.sm_boundary_worker_secret_group_id == null ? true : var.sm_boundary_worker_secret_group_id != var.sm_boundary_secret_group_id
+    error_message = "The workers' secret group must not be the controllers': a worker can read everything in its group."
+  }
 }
 
 variable "additional_package_names" {

@@ -822,3 +822,13 @@ run "given_worker_secret_group_is_used" {
     error_message = "A given worker secret group holds the worker's key and settings, and none is created."
   }
 }
+
+run "worker_secret_group_must_not_be_the_controllers" {
+  command = plan
+
+  variables {
+    sm_boundary_worker_secret_group_id = "bbbbbbbb-0000-0000-0000-000000000001"
+  }
+
+  expect_failures = [var.sm_boundary_worker_secret_group_id]
+}
