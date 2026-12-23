@@ -1,0 +1,39 @@
+# --- Provider --- #
+region = "<eu-gb>"
+
+# --- Common --- #
+friendly_name_prefix = "<example>"
+resource_group_id    = "<resource_group_id>"
+resource_tags        = ["app:boundary", "environment:<test>"]
+
+# --- Prereqs --- #
+sm_boundary_license_crn           = "<crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:00000000-0000-0000-0000-000000000000:secret:00000000-0000-0000-0000-000000000001>"
+sm_boundary_tls_crn               = "<crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:00000000-0000-0000-0000-000000000000:secret:00000000-0000-0000-0000-000000000002>"
+sm_boundary_database_password_crn = "<crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:00000000-0000-0000-0000-000000000000:secret:00000000-0000-0000-0000-000000000003>"
+sm_boundary_secret_group_id       = "<00000000-0000-0000-0000-000000000000>"
+
+# --- Boundary --- #
+boundary_fqdn    = "<boundary.example.com>"
+boundary_version = "<1.2.0+ent>"
+
+# --- Networking --- #
+vpc_id                = "<r018-00000000-0000-0000-0000-000000000000>"
+controller_subnet_ids = ["<0787-00000000-0000-0000-0000-000000000001>", "<0797-00000000-0000-0000-0000-000000000002>", "<07a7-00000000-0000-0000-0000-000000000003>"]
+api_lb_subnet_ids     = ["<0787-10000000-0000-0000-0000-000000000001>", "<0797-10000000-0000-0000-0000-000000000002>", "<07a7-10000000-0000-0000-0000-000000000003>"]
+
+cidr_allow_ingress_boundary_443  = ["<10.0.0.0/8>"]
+cidr_allow_ingress_boundary_9201 = ["<10.0.0.0/8>"] # or sg_allow_ingress_boundary_9201 with the workers' security group
+
+# --- DNS (optional) --- #
+create_boundary_dns_record = <true>
+dns_services_instance_guid = "<00000000-0000-0000-0000-000000000000>"
+dns_zone_id                = "<example.com:00000000-0000-0000-0000-000000000000>"
+
+# --- Compute --- #
+vm_ssh_key_ids = ["<r018-00000000-0000-0000-0000-000000000000>"]
+
+# --- Key Protect --- #
+key_protect_instance_guid = "<00000000-0000-0000-0000-000000000000>"
+
+# --- Logs --- #
+cloud_logs_instance_crn = "<crn:v1:bluemix:public:logs:eu-gb:a/0123456789abcdef0123456789abcdef:00000000-0000-0000-0000-000000000000::>"
