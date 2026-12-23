@@ -73,6 +73,8 @@ The controllers connect as `boundary_database_user`. Databases for PostgreSQL ru
 
 Do not drop the `public` schema of the deployment's database: it holds the service's own functions.
 
+Set `database_kms_key_crn` to encrypt the database with a Key Protect root key. Databases for PostgreSQL must be authorized to use the key's instance, with the `Reader` role; the prereqs module creates that authorization for an instance it creates. Backups stay under the service's own key: the service accepts a backup key in some regions only.
+
 ## SSH
 
 The startup script refuses password logins over SSH on every controller, whatever the image's own setting: only the keys in `vm_ssh_key_ids` are accepted. Port 22 is open only to `cidr_allow_ingress_vm_ssh` and `sg_allow_ingress_vm_ssh`.

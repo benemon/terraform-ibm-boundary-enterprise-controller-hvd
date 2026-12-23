@@ -88,6 +88,7 @@ module "boundary" {
   boundary_database_user    = var.boundary_database_user
   database_plan             = var.database_plan
   database_host_flavor      = var.database_host_flavor
+  database_kms_key_crn      = var.database_kms_key_crn
 
   #------------------------------------------------------------------------------
   # Key Protect

@@ -841,3 +841,16 @@ run "renewed_certificate_must_match_its_key" {
     error_message = "The refresh must compare the certificate's public key with the private key before installing either."
   }
 }
+
+run "database_is_encrypted_with_the_given_key" {
+  command = apply
+
+  variables {
+    database_kms_key_crn = "crn:v1:bluemix:public:kms:eu-gb:a/0123456789abcdef0123456789abcdef:cccccccc-0000-0000-0000-000000000009:key:dddddddd-0000-0000-0000-000000000009"
+  }
+
+  assert {
+    condition     = ibm_database.boundary.key_protect_key == var.database_kms_key_crn
+    error_message = "The database must use the given key."
+  }
+}

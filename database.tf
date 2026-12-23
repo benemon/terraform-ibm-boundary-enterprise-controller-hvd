@@ -11,7 +11,9 @@ resource "ibm_database" "boundary" {
   version           = var.boundary_database_version
   resource_group_id = var.resource_group_id
   service_endpoints = "private"
-  adminpassword     = data.ibm_sm_arbitrary_secret.database_admin_password.payload
+
+  key_protect_key = var.database_kms_key_crn
+  adminpassword   = data.ibm_sm_arbitrary_secret.database_admin_password.payload
 
   group {
     group_id = "member"

@@ -419,6 +419,12 @@ variable "database_host_flavor" {
   default     = "multitenant"
 }
 
+variable "database_kms_key_crn" {
+  type        = string
+  description = "CRN of the Key Protect root key to encrypt the database with. Databases for PostgreSQL must be authorized to use the key. Leave null to use provider-managed encryption."
+  default     = null
+}
+
 #------------------------------------------------------------------------------
 # Key Protect
 #------------------------------------------------------------------------------
