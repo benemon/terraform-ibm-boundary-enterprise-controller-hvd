@@ -89,14 +89,6 @@ mock_provider "ibm" {
   }
 }
 
-mock_provider "random" {
-  mock_resource "random_password" {
-    defaults = {
-      result = "MockDatabaseUserPassword01"
-    }
-  }
-}
-
 # The startup script takes the database's connection data, which Terraform reads only at apply because it
 # depends on the deployment. So the runs that read the script apply, against the mocked provider.
 override_data {
@@ -187,6 +179,14 @@ override_resource {
   }
 }
 
+override_data {
+  target = data.ibm_sm_arbitrary_secret.database_user_password
+  values = {
+    secret_id = "aaaaaaaa-0000-0000-0000-000000000004"
+    payload   = "MockDatabaseUserPassword01"
+  }
+}
+
 override_resource {
   target = ibm_sm_secret_group.worker
   values = {
@@ -230,20 +230,21 @@ override_resource {
 }
 
 variables {
-  friendly_name_prefix              = "test"
-  resource_group_id                 = "0123456789abcdef0123456789abcdef"
-  boundary_fqdn                     = "boundary.example.com"
-  sm_boundary_license_crn           = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:aaaaaaaa-0000-0000-0000-000000000001"
-  sm_boundary_tls_crn               = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:aaaaaaaa-0000-0000-0000-000000000002"
-  sm_boundary_database_password_crn = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:aaaaaaaa-0000-0000-0000-000000000003"
-  sm_boundary_secret_group_id       = "bbbbbbbb-0000-0000-0000-000000000001"
-  vpc_id                            = "r018-00000000-0000-0000-0000-000000000000"
-  controller_subnet_ids             = ["0000-00000000-0000-0000-0000-000000000001", "0000-00000000-0000-0000-0000-000000000002", "0000-00000000-0000-0000-0000-000000000003"]
-  api_lb_subnet_ids                 = ["0000-00000000-0000-0000-0000-000000000004", "0000-00000000-0000-0000-0000-000000000005", "0000-00000000-0000-0000-0000-000000000006"]
-  vm_image_id                       = "r018-00000000-0000-0000-0000-000000000001"
-  vm_ssh_key_ids                    = ["r018-00000000-0000-0000-0000-000000000002"]
-  key_protect_instance_guid         = "cccccccc-0000-0000-0000-000000000001"
-  cloud_logs_instance_crn           = "crn:v1:bluemix:public:logs:eu-gb:a/0123456789abcdef0123456789abcdef:77777777-2222-3333-4444-555555555555::"
+  friendly_name_prefix                   = "test"
+  resource_group_id                      = "0123456789abcdef0123456789abcdef"
+  boundary_fqdn                          = "boundary.example.com"
+  sm_boundary_license_crn                = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:aaaaaaaa-0000-0000-0000-000000000001"
+  sm_boundary_tls_crn                    = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:aaaaaaaa-0000-0000-0000-000000000002"
+  sm_boundary_database_password_crn      = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:aaaaaaaa-0000-0000-0000-000000000003"
+  sm_boundary_database_user_password_crn = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:aaaaaaaa-0000-0000-0000-000000000004"
+  sm_boundary_secret_group_id            = "bbbbbbbb-0000-0000-0000-000000000001"
+  vpc_id                                 = "r018-00000000-0000-0000-0000-000000000000"
+  controller_subnet_ids                  = ["0000-00000000-0000-0000-0000-000000000001", "0000-00000000-0000-0000-0000-000000000002", "0000-00000000-0000-0000-0000-000000000003"]
+  api_lb_subnet_ids                      = ["0000-00000000-0000-0000-0000-000000000004", "0000-00000000-0000-0000-0000-000000000005", "0000-00000000-0000-0000-0000-000000000006"]
+  vm_image_id                            = "r018-00000000-0000-0000-0000-000000000001"
+  vm_ssh_key_ids                         = ["r018-00000000-0000-0000-0000-000000000002"]
+  key_protect_instance_guid              = "cccccccc-0000-0000-0000-000000000001"
+  cloud_logs_instance_crn                = "crn:v1:bluemix:public:logs:eu-gb:a/0123456789abcdef0123456789abcdef:77777777-2222-3333-4444-555555555555::"
 }
 
 run "startup_script_shell_safety" {
@@ -378,7 +379,7 @@ run "each_key_service_api_key_is_kept_in_its_own_secret_group" {
   command = apply
 
   assert {
-    condition     = ibm_sm_arbitrary_secret.kms_api_key["controller"].secret_group_id == "bbbbbbbb-0000-0000-0000-000000000001" && ibm_sm_arbitrary_secret.kms_api_key["worker"].secret_group_id == "ffffffff-0000-0000-0000-00000000000a" && ibm_sm_arbitrary_secret.kms_api_key["recovery"].secret_group_id == "ffffffff-0000-0000-0000-00000000000b" && ibm_sm_arbitrary_secret.database_user_password.secret_group_id == "bbbbbbbb-0000-0000-0000-000000000001"
+    condition     = ibm_sm_arbitrary_secret.kms_api_key["controller"].secret_group_id == "bbbbbbbb-0000-0000-0000-000000000001" && ibm_sm_arbitrary_secret.kms_api_key["worker"].secret_group_id == "ffffffff-0000-0000-0000-00000000000a" && ibm_sm_arbitrary_secret.kms_api_key["recovery"].secret_group_id == "ffffffff-0000-0000-0000-00000000000b"
     error_message = "The controller's key is in the controller group, the worker's in the worker group and the recovery key in the bootstrap group."
   }
 
@@ -722,4 +723,28 @@ run "a_failed_privilege_step_leaves_no_password_copies" {
     condition     = alltrue([for script in local.user_data_rendered : can(regex("(?s)<<EOF \\|\\| psql_exit=\\$\\?\n.*\ncommit;\nEOF\n  # [^\n]*\n  rm -f \"\\$BOUNDARY_DIR_CONFIG/database-admin-password\" \"\\$BOUNDARY_DIR_CONFIG/database-user-password\" \"\\$BOUNDARY_DIR_CONFIG/kms-api-key\"\n  if \\[\\[ \\$psql_exit -ne 0 \\]\\]; then\n    log \"ERROR\" [^\n]*\n    exit_script 1\n", script))])
     error_message = "The password and key copies are removed whether or not the privilege step succeeds, and a failure is logged and ends the script."
   }
+}
+
+run "database_user_password_comes_from_secrets_manager" {
+  command = apply
+
+  assert {
+    condition     = data.ibm_sm_arbitrary_secret.database_user_password.secret_id == "aaaaaaaa-0000-0000-0000-000000000004" && nonsensitive(one(ibm_database.boundary.users).password) == "MockDatabaseUserPassword01" && nonsensitive(ibm_database.boundary.adminpassword) == "MockDatabaseAdminPassword01"
+    error_message = "The database user is created with the password read from the given secret."
+  }
+
+  assert {
+    condition     = alltrue([for script in local.user_data_rendered : strcontains(script, "retrieve_secret_from_sm \"aaaaaaaa-0000-0000-0000-000000000004\" \"payload\" \"$BOUNDARY_DIR_CONFIG/database-user-password\"")])
+    error_message = "Each controller reads the same secret for its own connection."
+  }
+}
+
+run "database_user_password_reference_rejects_a_value" {
+  command = plan
+
+  variables {
+    sm_boundary_database_user_password_crn = "MockDatabaseUserPassword01"
+  }
+
+  expect_failures = [var.sm_boundary_database_user_password_crn]
 }

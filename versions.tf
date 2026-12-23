@@ -9,9 +9,5 @@ terraform {
       source  = "IBM-Cloud/ibm"
       version = ">= 2.12.0"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = ">= 3.4.3"
-    }
   }
 }

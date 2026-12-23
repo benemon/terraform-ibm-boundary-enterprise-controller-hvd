@@ -10,6 +10,7 @@ resource_tags        = ["app:boundary", "environment:<test>"]
 sm_boundary_license_crn           = "<crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:00000000-0000-0000-0000-000000000000:secret:00000000-0000-0000-0000-000000000001>"
 sm_boundary_tls_crn               = "<crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:00000000-0000-0000-0000-000000000000:secret:00000000-0000-0000-0000-000000000002>"
 sm_boundary_database_password_crn = "<crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:00000000-0000-0000-0000-000000000000:secret:00000000-0000-0000-0000-000000000003>"
+sm_boundary_database_user_password_crn = "<crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:00000000-0000-0000-0000-000000000000:secret:00000000-0000-0000-0000-000000000004>"
 sm_boundary_secret_group_id       = "<00000000-0000-0000-0000-000000000000>"
 
 # --- Boundary --- #

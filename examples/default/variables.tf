@@ -77,9 +77,25 @@ variable "sm_boundary_database_password_crn" {
   }
 }
 
+variable "sm_boundary_database_user_password_crn" {
+  type        = string
+  description = "CRN of the Secrets Manager secret holding the password of the database user the controllers connect as. The module creates that user with this password; it follows the same rules as the `admin` password."
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^crn:v1:[a-z0-9-]+:[a-z0-9-]+:secrets-manager:[a-z0-9-]+:a/[0-9a-f]+:[0-9a-f-]+:secret:[0-9a-f-]+$", var.sm_boundary_database_user_password_crn))
+    error_message = "Value must be the CRN of a Secrets Manager secret, not the secret's value."
+  }
+
+  validation {
+    condition     = try(split(":", var.sm_boundary_database_user_password_crn)[7], null) == try(split(":", var.sm_boundary_license_crn)[7], null)
+    error_message = "The Boundary secrets must be in one Secrets Manager instance."
+  }
+}
+
 variable "sm_boundary_secret_group_id" {
   type        = string
-  description = "ID of the Secrets Manager secret group that holds the Boundary secrets. The controllers are given read access to this group, and the secrets this module creates for them are stored in it."
+  description = "ID of the Secrets Manager secret group that holds the Boundary secrets. The controllers are given read access to this group, and the key-service API key this module creates for them is stored in it."
   nullable    = false
 }
 
@@ -139,6 +155,11 @@ variable "controller_subnet_ids" {
   type        = list(string)
   description = "List of subnet IDs to use for the Boundary controller instances."
   nullable    = false
+
+  validation {
+    condition     = length(var.controller_subnet_ids) > 0
+    error_message = "At least one subnet is required."
+  }
 }
 
 variable "api_lb_subnet_ids" {
@@ -273,7 +294,7 @@ variable "instance_count" {
   default     = 3
 
   validation {
-    condition     = var.instance_count > 0 && var.instance_count % length(var.controller_subnet_ids) == 0
+    condition     = var.instance_count > 0 && try(var.instance_count % length(var.controller_subnet_ids) == 0, false)
     error_message = "Value must be a multiple of the number of controller subnets."
   }
 }
@@ -356,6 +377,11 @@ variable "boundary_database_user" {
   type        = string
   description = "Name of the database user the controllers connect as. The `admin` user is used only to initialize and migrate the database."
   default     = "boundary"
+
+  validation {
+    condition     = var.boundary_database_user != "admin"
+    error_message = "The controllers must not connect as `admin`."
+  }
 }
 
 variable "database_plan" {

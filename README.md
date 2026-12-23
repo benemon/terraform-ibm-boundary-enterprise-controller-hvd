@@ -8,7 +8,7 @@ Terraform module aligned with HashiCorp Validated Designs (HVD) to deploy Bounda
 * `Git` CLI and Visual Studio Code editor installed on workstations are strongly recommended
 * IBM Cloud account that Boundary will be hosted in with permissions to provision these [resources](#resources) via Terraform CLI
 * A VPC with subnets for the controllers and separate subnets for the load balancer, with outbound internet access for the controllers
-* A [Secrets Manager](https://cloud.ibm.com/docs/secrets-manager) instance with one secret group holding the Boundary license, the TLS certificate and private key as one certificate secret, and the database password
+* A [Secrets Manager](https://cloud.ibm.com/docs/secrets-manager) instance with one secret group holding the Boundary license, the TLS certificate and private key as one certificate secret, and the passwords of the database's `admin` user and of the user the controllers connect as
 * A [Key Protect or Key Protect Dedicated](https://cloud.ibm.com/docs/key-protect) instance
 * An [IBM Cloud Logs](https://cloud.ibm.com/docs/cloud-logs) instance, which the controllers send their logs to
 * (Optional) A [DNS Services](https://cloud.ibm.com/docs/dns-svcs) private zone or a [Cloud Internet Services](https://cloud.ibm.com/docs/cis) domain for the Boundary name
@@ -81,14 +81,12 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9 |
 | <a name="requirement_ibm"></a> [ibm](#requirement\_ibm) | >= 2.12.0 |
-| <a name="requirement_random"></a> [random](#requirement\_random) | >= 3.4.3 |
 
 ## Providers
 
 | Name | Version |
 | ---- | ------- |
 | <a name="provider_ibm"></a> [ibm](#provider\_ibm) | >= 2.12.0 |
-| <a name="provider_random"></a> [random](#provider\_random) | >= 3.4.3 |
 
 ## Resources
 
@@ -126,12 +124,10 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | [ibm_is_subnet_reserved_ip.controller](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/is_subnet_reserved_ip) | resource |
 | [ibm_kms_key.boundary](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/kms_key) | resource |
 | [ibm_resource_key.session_recording](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_key) | resource |
-| [ibm_sm_arbitrary_secret.database_user_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.kms_api_key](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.session_recording_hmac_key](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_secret_group.bootstrap](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
-| [random_password.database_user](https://registry.terraform.io/providers/hashicorp/random/latest/docs/resources/password) | resource |
 | [ibm_database_connection.boundary](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/database_connection) | data source |
 | [ibm_is_images.stock](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_images) | data source |
 | [ibm_is_subnet.api_lb](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_subnet) | data source |
@@ -139,6 +135,7 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | [ibm_is_vpc.this](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_vpc) | data source |
 | [ibm_resource_instance.key_protect](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/resource_instance) | data source |
 | [ibm_sm_arbitrary_secret.database_admin_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_arbitrary_secret) | data source |
+| [ibm_sm_arbitrary_secret.database_user_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_arbitrary_secret) | data source |
 
 ## Inputs
 
@@ -152,8 +149,9 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | <a name="input_key_protect_instance_guid"></a> [key\_protect\_instance\_guid](#input\_key\_protect\_instance\_guid) | GUID of the Key Protect or Key Protect Dedicated instance to create the Boundary root, recovery, worker-auth and session recording keys in. | `string` | n/a | yes |
 | <a name="input_resource_group_id"></a> [resource\_group\_id](#input\_resource\_group\_id) | ID of the resource group to create resources in. | `string` | n/a | yes |
 | <a name="input_sm_boundary_database_password_crn"></a> [sm\_boundary\_database\_password\_crn](#input\_sm\_boundary\_database\_password\_crn) | CRN of the Secrets Manager secret holding the password of the database's `admin` user. The password must be 15 to 32 characters, begin with a letter or number, contain an upper case letter and a number, and have no special characters other than `-` and `_`. | `string` | n/a | yes |
+| <a name="input_sm_boundary_database_user_password_crn"></a> [sm\_boundary\_database\_user\_password\_crn](#input\_sm\_boundary\_database\_user\_password\_crn) | CRN of the Secrets Manager secret holding the password of the database user the controllers connect as. The module creates that user with this password; it follows the same rules as the `admin` password. | `string` | n/a | yes |
 | <a name="input_sm_boundary_license_crn"></a> [sm\_boundary\_license\_crn](#input\_sm\_boundary\_license\_crn) | CRN of the Secrets Manager secret holding the Boundary license file contents. | `string` | n/a | yes |
-| <a name="input_sm_boundary_secret_group_id"></a> [sm\_boundary\_secret\_group\_id](#input\_sm\_boundary\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the Boundary secrets. The controllers are given read access to this group, and the secrets this module creates for them are stored in it. | `string` | n/a | yes |
+| <a name="input_sm_boundary_secret_group_id"></a> [sm\_boundary\_secret\_group\_id](#input\_sm\_boundary\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the Boundary secrets. The controllers are given read access to this group, and the key-service API key this module creates for them is stored in it. | `string` | n/a | yes |
 | <a name="input_sm_boundary_tls_crn"></a> [sm\_boundary\_tls\_crn](#input\_sm\_boundary\_tls\_crn) | CRN of the Secrets Manager imported or public certificate secret holding the Boundary TLS certificate and private key. | `string` | n/a | yes |
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of the VPC to deploy Boundary into. | `string` | n/a | yes |
 | <a name="input_additional_package_names"></a> [additional\_package\_names](#input\_additional\_package\_names) | List of additional repository package names to install. | `set(string)` | `[]` | no |

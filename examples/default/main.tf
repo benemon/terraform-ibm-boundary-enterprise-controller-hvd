@@ -9,10 +9,6 @@ terraform {
       source  = "IBM-Cloud/ibm"
       version = ">= 2.12.0"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = ">= 3.4.3"
-    }
   }
 }
 
@@ -33,11 +29,12 @@ module "boundary" {
   #------------------------------------------------------------------------------
   # Prereqs
   #------------------------------------------------------------------------------
-  sm_boundary_license_crn           = var.sm_boundary_license_crn
-  sm_boundary_tls_crn               = var.sm_boundary_tls_crn
-  sm_boundary_database_password_crn = var.sm_boundary_database_password_crn
-  sm_boundary_secret_group_id       = var.sm_boundary_secret_group_id
-  additional_package_names          = var.additional_package_names
+  sm_boundary_license_crn                = var.sm_boundary_license_crn
+  sm_boundary_tls_crn                    = var.sm_boundary_tls_crn
+  sm_boundary_database_password_crn      = var.sm_boundary_database_password_crn
+  sm_boundary_database_user_password_crn = var.sm_boundary_database_user_password_crn
+  sm_boundary_secret_group_id            = var.sm_boundary_secret_group_id
+  additional_package_names               = var.additional_package_names
 
   #------------------------------------------------------------------------------
   # Boundary configuration settings

@@ -9,7 +9,6 @@ This example deploys the Boundary controllers with the module's defaults. Copy `
 | ---- | ------- |
 | <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9 |
 | <a name="requirement_ibm"></a> [ibm](#requirement\_ibm) | >= 2.12.0 |
-| <a name="requirement_random"></a> [random](#requirement\_random) | >= 3.4.3 |
 
 ## Modules
 
@@ -30,8 +29,9 @@ This example deploys the Boundary controllers with the module's defaults. Copy `
 | <a name="input_region"></a> [region](#input\_region) | IBM Cloud region to deploy Boundary into. | `string` | n/a | yes |
 | <a name="input_resource_group_id"></a> [resource\_group\_id](#input\_resource\_group\_id) | ID of the resource group to create resources in. | `string` | n/a | yes |
 | <a name="input_sm_boundary_database_password_crn"></a> [sm\_boundary\_database\_password\_crn](#input\_sm\_boundary\_database\_password\_crn) | CRN of the Secrets Manager secret holding the password of the database's `admin` user. The password must be 15 to 32 characters, begin with a letter or number, contain an upper case letter and a number, and have no special characters other than `-` and `_`. | `string` | n/a | yes |
+| <a name="input_sm_boundary_database_user_password_crn"></a> [sm\_boundary\_database\_user\_password\_crn](#input\_sm\_boundary\_database\_user\_password\_crn) | CRN of the Secrets Manager secret holding the password of the database user the controllers connect as. The module creates that user with this password; it follows the same rules as the `admin` password. | `string` | n/a | yes |
 | <a name="input_sm_boundary_license_crn"></a> [sm\_boundary\_license\_crn](#input\_sm\_boundary\_license\_crn) | CRN of the Secrets Manager secret holding the Boundary license file contents. | `string` | n/a | yes |
-| <a name="input_sm_boundary_secret_group_id"></a> [sm\_boundary\_secret\_group\_id](#input\_sm\_boundary\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the Boundary secrets. The controllers are given read access to this group, and the secrets this module creates for them are stored in it. | `string` | n/a | yes |
+| <a name="input_sm_boundary_secret_group_id"></a> [sm\_boundary\_secret\_group\_id](#input\_sm\_boundary\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the Boundary secrets. The controllers are given read access to this group, and the key-service API key this module creates for them is stored in it. | `string` | n/a | yes |
 | <a name="input_sm_boundary_tls_crn"></a> [sm\_boundary\_tls\_crn](#input\_sm\_boundary\_tls\_crn) | CRN of the Secrets Manager imported or public certificate secret holding the Boundary TLS certificate and private key. | `string` | n/a | yes |
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of the VPC to deploy Boundary into. | `string` | n/a | yes |
 | <a name="input_additional_package_names"></a> [additional\_package\_names](#input\_additional\_package\_names) | List of additional repository package names to install. | `set(string)` | `[]` | no |

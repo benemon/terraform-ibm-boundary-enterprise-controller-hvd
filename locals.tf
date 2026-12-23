@@ -11,7 +11,7 @@ locals {
     license                 = local.sm_boundary_license[9]
     tls                     = split(":", var.sm_boundary_tls_crn)[9]
     database_admin_password = split(":", var.sm_boundary_database_password_crn)[9]
-    database_user_password  = ibm_sm_arbitrary_secret.database_user_password.secret_id
+    database_user_password  = split(":", var.sm_boundary_database_user_password_crn)[9]
     kms_api_key             = ibm_sm_arbitrary_secret.kms_api_key["controller"].secret_id
   }
 

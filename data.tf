@@ -58,6 +58,12 @@ data "ibm_sm_arbitrary_secret" "database_admin_password" {
   secret_id   = local.sm_secret_ids.database_admin_password
 }
 
+data "ibm_sm_arbitrary_secret" "database_user_password" {
+  region      = local.sm_region
+  instance_id = local.sm_instance_guid
+  secret_id   = local.sm_secret_ids.database_user_password
+}
+
 data "ibm_database_connection" "boundary" {
   deployment_id = ibm_database.boundary.id
   endpoint_type = "private"

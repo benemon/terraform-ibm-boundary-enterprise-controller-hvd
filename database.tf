@@ -1,25 +1,8 @@
 # Copyright IBM Corp. 2026
 # SPDX-License-Identifier: MPL-2.0
 
-# The service's rules for a password: 15 to 32 characters, not beginning with a special character, with an
-# upper case letter and a number.
-resource "random_password" "database_user" {
-  length      = 32
-  special     = false
-  min_upper   = 2
-  min_lower   = 2
-  min_numeric = 2
-}
-
-resource "ibm_sm_arbitrary_secret" "database_user_password" {
-  instance_id     = local.sm_instance_guid
-  region          = local.sm_region
-  secret_group_id = var.sm_boundary_secret_group_id
-  name            = "${var.friendly_name_prefix}-boundary-database-user-password"
-  description     = "Password of the database user the Boundary controllers connect as."
-  payload         = random_password.database_user.result
-}
-
+# The database checks a user's password when it is planned, so the password cannot be generated in the apply
+# that creates the database. It is read from Secrets Manager, where it exists already.
 resource "ibm_database" "boundary" {
   name              = "${var.friendly_name_prefix}-boundary-postgresql"
   service           = "databases-for-postgresql"
@@ -40,7 +23,7 @@ resource "ibm_database" "boundary" {
 
   users {
     name     = var.boundary_database_user
-    password = random_password.database_user.result
+    password = data.ibm_sm_arbitrary_secret.database_user_password.payload
   }
 
   # The private endpoint answers any IBM Cloud account on the private network. The allow-list admits this
