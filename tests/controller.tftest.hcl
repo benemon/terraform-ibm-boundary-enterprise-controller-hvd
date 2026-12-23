@@ -593,7 +593,7 @@ run "no_ingress_is_open_by_default" {
   }
 
   assert {
-    condition     = sort(keys(ibm_is_security_group_rule.controller_ingress_api_lb)) == tolist(["9200", "9203"]) && alltrue([for rule in ibm_is_security_group_rule.controller_ingress_api_lb : rule.remote == ibm_is_security_group.api_lb.id])
+    condition     = sort(keys(ibm_is_security_group_rule.controller_ingress_api_lb)) == tolist(["9200", "9203"]) && alltrue([for rule in ibm_is_security_group_rule.controller_ingress_api_lb : rule.remote == local.api_lb_security_group_id])
     error_message = "The API and health ports on the controllers are open to the load balancer's group only."
   }
 }
@@ -671,7 +671,7 @@ run "ports_open_to_the_given_sources_only" {
   }
 
   assert {
-    condition     = ibm_is_security_group_rule.api_lb_ingress_443_cidr[0].remote == "10.0.9.0/24" && ibm_is_security_group_rule.api_lb_ingress_443_cidr[0].tcp[0].port_min == 443 && ibm_is_security_group_rule.api_lb_ingress_443_cidr[0].tcp[0].port_max == 443 && ibm_is_security_group_rule.api_lb_ingress_443_cidr[0].group == ibm_is_security_group.api_lb.id
+    condition     = ibm_is_security_group_rule.api_lb_ingress_443_cidr[0].remote == "10.0.9.0/24" && ibm_is_security_group_rule.api_lb_ingress_443_cidr[0].tcp[0].port_min == 443 && ibm_is_security_group_rule.api_lb_ingress_443_cidr[0].tcp[0].port_max == 443 && ibm_is_security_group_rule.api_lb_ingress_443_cidr[0].group == local.api_lb_security_group_id
     error_message = "443 opens on the load balancer's group to the given ranges."
   }
 
@@ -747,4 +747,33 @@ run "database_user_password_reference_rejects_a_value" {
   }
 
   expect_failures = [var.sm_boundary_database_user_password_crn]
+}
+
+run "given_security_groups_are_used" {
+  command = apply
+
+  variables {
+    controller_security_group_id   = "r018-given-controllers"
+    api_lb_security_group_id       = "r018-given-api-lb"
+    sg_allow_ingress_boundary_9201 = ["r018-ingress-workers"]
+  }
+
+  assert {
+    condition     = length(ibm_is_security_group.controller) == 0 && length(ibm_is_security_group.api_lb) == 0
+    error_message = "No security group is created when both are given."
+  }
+
+  assert {
+    condition     = alltrue([for instance in ibm_is_instance.controller : one(instance.primary_network_interface).security_groups == toset(["r018-given-controllers"])]) && ibm_is_lb.api.security_groups == toset(["r018-given-api-lb"]) && ibm_is_security_group_rule.controller_ingress_9201_sg[0].group == "r018-given-controllers" && alltrue([for rule in ibm_is_security_group_rule.controller_ingress_api_lb : rule.group == "r018-given-controllers" && rule.remote == "r018-given-api-lb"])
+    error_message = "The controllers, the load balancer and the rules use the given groups."
+  }
+}
+
+run "security_groups_are_created_when_none_is_given" {
+  command = apply
+
+  assert {
+    condition     = length(ibm_is_security_group.controller) == 1 && length(ibm_is_security_group.api_lb) == 1
+    error_message = "With no group given the module creates its own."
+  }
 }

@@ -13,7 +13,7 @@ output "controller_cluster_addresses" {
 
 output "controller_security_group_id" {
   description = "ID of the controllers' security group."
-  value       = ibm_is_security_group.controller.id
+  value       = local.controller_security_group_id
 }
 
 output "key_protect_endpoint" {

@@ -4,7 +4,14 @@
 #------------------------------------------------------------------------------
 # API load balancer
 #------------------------------------------------------------------------------
+locals {
+  api_lb_security_group_id = var.api_lb_security_group_id != null ? var.api_lb_security_group_id : ibm_is_security_group.api_lb[0].id
+}
+
+# Created only when no group is given.
 resource "ibm_is_security_group" "api_lb" {
+  count = var.api_lb_security_group_id == null ? 1 : 0
+
   name           = "${var.friendly_name_prefix}-boundary-api-lb"
   vpc            = var.vpc_id
   resource_group = var.resource_group_id
@@ -14,7 +21,7 @@ resource "ibm_is_security_group" "api_lb" {
 resource "ibm_is_security_group_rule" "api_lb_ingress_443_cidr" {
   count = length(var.cidr_allow_ingress_boundary_443)
 
-  group     = ibm_is_security_group.api_lb.id
+  group     = local.api_lb_security_group_id
   direction = "inbound"
   remote    = var.cidr_allow_ingress_boundary_443[count.index]
 
@@ -27,7 +34,7 @@ resource "ibm_is_security_group_rule" "api_lb_ingress_443_cidr" {
 resource "ibm_is_security_group_rule" "api_lb_ingress_443_sg" {
   count = length(var.sg_allow_ingress_boundary_443)
 
-  group     = ibm_is_security_group.api_lb.id
+  group     = local.api_lb_security_group_id
   direction = "inbound"
   remote    = var.sg_allow_ingress_boundary_443[count.index]
 
@@ -40,9 +47,9 @@ resource "ibm_is_security_group_rule" "api_lb_ingress_443_sg" {
 resource "ibm_is_security_group_rule" "api_lb_egress_controllers" {
   for_each = toset(["9200", "9203"])
 
-  group     = ibm_is_security_group.api_lb.id
+  group     = local.api_lb_security_group_id
   direction = "outbound"
-  remote    = ibm_is_security_group.controller.id
+  remote    = local.controller_security_group_id
 
   tcp {
     port_min = tonumber(each.value)
@@ -53,7 +60,14 @@ resource "ibm_is_security_group_rule" "api_lb_egress_controllers" {
 #------------------------------------------------------------------------------
 # Controllers
 #------------------------------------------------------------------------------
+locals {
+  controller_security_group_id = var.controller_security_group_id != null ? var.controller_security_group_id : ibm_is_security_group.controller[0].id
+}
+
+# Created only when no group is given.
 resource "ibm_is_security_group" "controller" {
+  count = var.controller_security_group_id == null ? 1 : 0
+
   name           = "${var.friendly_name_prefix}-boundary-controller"
   vpc            = var.vpc_id
   resource_group = var.resource_group_id
@@ -64,9 +78,9 @@ resource "ibm_is_security_group" "controller" {
 resource "ibm_is_security_group_rule" "controller_ingress_api_lb" {
   for_each = toset(["9200", "9203"])
 
-  group     = ibm_is_security_group.controller.id
+  group     = local.controller_security_group_id
   direction = "inbound"
-  remote    = ibm_is_security_group.api_lb.id
+  remote    = local.api_lb_security_group_id
 
   tcp {
     port_min = tonumber(each.value)
@@ -77,7 +91,7 @@ resource "ibm_is_security_group_rule" "controller_ingress_api_lb" {
 resource "ibm_is_security_group_rule" "controller_ingress_9201_cidr" {
   count = length(var.cidr_allow_ingress_boundary_9201)
 
-  group     = ibm_is_security_group.controller.id
+  group     = local.controller_security_group_id
   direction = "inbound"
   remote    = var.cidr_allow_ingress_boundary_9201[count.index]
 
@@ -90,7 +104,7 @@ resource "ibm_is_security_group_rule" "controller_ingress_9201_cidr" {
 resource "ibm_is_security_group_rule" "controller_ingress_9201_sg" {
   count = length(var.sg_allow_ingress_boundary_9201)
 
-  group     = ibm_is_security_group.controller.id
+  group     = local.controller_security_group_id
   direction = "inbound"
   remote    = var.sg_allow_ingress_boundary_9201[count.index]
 
@@ -103,7 +117,7 @@ resource "ibm_is_security_group_rule" "controller_ingress_9201_sg" {
 resource "ibm_is_security_group_rule" "controller_ingress_ssh_cidr" {
   count = length(var.cidr_allow_ingress_vm_ssh)
 
-  group     = ibm_is_security_group.controller.id
+  group     = local.controller_security_group_id
   direction = "inbound"
   remote    = var.cidr_allow_ingress_vm_ssh[count.index]
 
@@ -116,7 +130,7 @@ resource "ibm_is_security_group_rule" "controller_ingress_ssh_cidr" {
 resource "ibm_is_security_group_rule" "controller_ingress_ssh_sg" {
   count = length(var.sg_allow_ingress_vm_ssh)
 
-  group     = ibm_is_security_group.controller.id
+  group     = local.controller_security_group_id
   direction = "inbound"
   remote    = var.sg_allow_ingress_vm_ssh[count.index]
 
@@ -127,7 +141,7 @@ resource "ibm_is_security_group_rule" "controller_ingress_ssh_sg" {
 }
 
 resource "ibm_is_security_group_rule" "controller_egress_all" {
-  group     = ibm_is_security_group.controller.id
+  group     = local.controller_security_group_id
   direction = "outbound"
   remote    = "0.0.0.0/0"
 }

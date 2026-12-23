@@ -68,7 +68,7 @@ resource "ibm_is_instance" "controller" {
 
   primary_network_interface {
     subnet          = var.controller_subnet_ids[count.index % length(var.controller_subnet_ids)]
-    security_groups = [ibm_is_security_group.controller.id]
+    security_groups = [local.controller_security_group_id]
 
     primary_ip {
       reserved_ip = ibm_is_subnet_reserved_ip.controller[count.index].reserved_ip

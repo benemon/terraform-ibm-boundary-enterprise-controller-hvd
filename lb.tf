@@ -5,7 +5,7 @@ resource "ibm_is_lb" "api" {
   name            = "${var.friendly_name_prefix}-boundary-api"
   type            = var.api_lb_is_internal ? "private" : "public"
   subnets         = var.api_lb_subnet_ids
-  security_groups = [ibm_is_security_group.api_lb.id]
+  security_groups = [local.api_lb_security_group_id]
   resource_group  = var.resource_group_id
   tags            = var.resource_tags
 }

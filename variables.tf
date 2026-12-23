@@ -173,6 +173,18 @@ variable "api_lb_subnet_ids" {
   }
 }
 
+variable "controller_security_group_id" {
+  type        = string
+  description = "ID of an existing security group for the controllers, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
+  default     = null
+}
+
+variable "api_lb_security_group_id" {
+  type        = string
+  description = "ID of an existing security group for the API load balancer, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
+  default     = null
+}
+
 variable "api_lb_is_internal" {
   type        = bool
   description = "Boolean to create an internal (private) API load balancer. When `false` the load balancer is public."

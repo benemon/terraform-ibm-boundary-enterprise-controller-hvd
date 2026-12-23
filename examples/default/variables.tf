@@ -430,3 +430,15 @@ variable "cloud_logs_agent_version" {
   description = "Version of the IBM Cloud Logs agent to install on the controllers."
   default     = "1.9.2"
 }
+
+variable "controller_security_group_id" {
+  type        = string
+  description = "ID of an existing security group for the controllers, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
+  default     = null
+}
+
+variable "api_lb_security_group_id" {
+  type        = string
+  description = "ID of an existing security group for the API load balancer, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
+  default     = null
+}
