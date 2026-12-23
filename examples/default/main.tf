@@ -98,8 +98,9 @@ module "boundary" {
   #------------------------------------------------------------------------------
   # Logs
   #------------------------------------------------------------------------------
-  cloud_logs_instance_crn      = var.cloud_logs_instance_crn
-  cloud_logs_agent_version     = var.cloud_logs_agent_version
-  controller_security_group_id = var.controller_security_group_id
-  api_lb_security_group_id     = var.api_lb_security_group_id
+  cloud_logs_instance_crn            = var.cloud_logs_instance_crn
+  cloud_logs_agent_version           = var.cloud_logs_agent_version
+  controller_security_group_id       = var.controller_security_group_id
+  api_lb_security_group_id           = var.api_lb_security_group_id
+  sm_boundary_worker_secret_group_id = var.sm_boundary_worker_secret_group_id
 }

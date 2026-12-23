@@ -6,11 +6,6 @@ output "boundary_url" {
   value       = "https://${var.boundary_fqdn}"
 }
 
-output "controller_cluster_addresses" {
-  description = "Addresses of the controllers for workers to connect to on port 9201."
-  value       = ibm_is_subnet_reserved_ip.controller[*].address
-}
-
 output "controller_security_group_id" {
   description = "ID of the controllers' security group."
   value       = local.controller_security_group_id
@@ -21,24 +16,14 @@ output "key_protect_endpoint" {
   value       = local.key_protect_endpoint
 }
 
-output "key_protect_worker_auth_key_id" {
-  description = "ID of the Key Protect key workers authenticate to the controllers with."
-  value       = ibm_kms_key.boundary["worker-auth"].key_id
-}
-
 output "key_protect_recovery_key_id" {
   description = "ID of the Key Protect recovery key, for configuring Boundary after the controllers are deployed."
   value       = ibm_kms_key.boundary["recovery"].key_id
 }
 
 output "sm_worker_secret_group_id" {
-  description = "ID of the Secrets Manager secret group holding the workers' secrets."
-  value       = ibm_sm_secret_group.worker.secret_group_id
-}
-
-output "sm_worker_kms_api_key_crn" {
-  description = "CRN of the Secrets Manager secret holding the API key that can use the worker-auth key."
-  value       = ibm_sm_arbitrary_secret.kms_api_key["worker"].crn
+  description = "ID of the Secrets Manager secret group holding the workers' secrets, for the worker module's `sm_worker_secret_group_id`."
+  value       = local.worker_secret_group_id
 }
 
 output "sm_bootstrap_secret_group_id" {

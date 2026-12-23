@@ -442,3 +442,9 @@ variable "api_lb_security_group_id" {
   description = "ID of an existing security group for the API load balancer, to which this module adds its rules. The prereqs module creates one. When `null`, the module creates the group."
   default     = null
 }
+
+variable "sm_boundary_worker_secret_group_id" {
+  type        = string
+  description = "ID of an existing Secrets Manager secret group for the workers' secrets. The prereqs module creates one. The module stores there the API key that can use the worker-auth key and the settings a worker needs to join the controllers. When `null`, the module creates the group."
+  default     = null
+}

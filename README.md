@@ -29,7 +29,7 @@ The `terraform-ibm-prereqs` module creates all of these except the DNS Services 
 * A Databases for PostgreSQL deployment on its private endpoint. Its allow-list admits this VPC only. The controllers connect as `boundary_database_user`; the `admin` user initializes and migrates the database.
 * Four Key Protect root keys: root, recovery, worker-auth, and bsr with session recording. Boundary uses them through its `ibmkp` KMS with an API key that can use those keys and nothing else.
 * One Application Load Balancer on `api_lb_subnet_ids` serves the Boundary API on 443 with TCP passthrough. It sends the PROXY protocol header, so Boundary records the client's address.
-* No load balancer serves the cluster port. Workers connect to each controller's own address on 9201: pass the `controller_cluster_addresses` output to the worker module.
+* No load balancer serves the cluster port. Workers connect to each controller's own address on 9201: the worker module reads them from the worker secret group.
 * No controller has a public address. No port is open to anyone until an allow-list input names them.
 
 ## Identities
@@ -127,6 +127,7 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | [ibm_resource_key.session_recording](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/resource_key) | resource |
 | [ibm_sm_arbitrary_secret.kms_api_key](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.session_recording_hmac_key](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
+| [ibm_sm_arbitrary_secret.worker_config](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_secret_group.bootstrap](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_sm_secret_group.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_database_connection.boundary](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/database_connection) | data source |
@@ -137,6 +138,7 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | [ibm_resource_instance.key_protect](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/resource_instance) | data source |
 | [ibm_sm_arbitrary_secret.database_admin_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_arbitrary_secret) | data source |
 | [ibm_sm_arbitrary_secret.database_user_password](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_arbitrary_secret) | data source |
+| [ibm_sm_secret_group.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/sm_secret_group) | data source |
 
 ## Inputs
 
@@ -184,6 +186,7 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | <a name="input_sg_allow_ingress_boundary_443"></a> [sg\_allow\_ingress\_boundary\_443](#input\_sg\_allow\_ingress\_boundary\_443) | List of security group IDs to allow ingress traffic on port 443 to the API load balancer. | `list(string)` | `[]` | no |
 | <a name="input_sg_allow_ingress_boundary_9201"></a> [sg\_allow\_ingress\_boundary\_9201](#input\_sg\_allow\_ingress\_boundary\_9201) | List of security group IDs to allow ingress traffic on port 9201 to the controllers, for workers. | `list(string)` | `[]` | no |
 | <a name="input_sg_allow_ingress_vm_ssh"></a> [sg\_allow\_ingress\_vm\_ssh](#input\_sg\_allow\_ingress\_vm\_ssh) | List of security group IDs to allow SSH ingress to the controllers. | `list(string)` | `[]` | no |
+| <a name="input_sm_boundary_worker_secret_group_id"></a> [sm\_boundary\_worker\_secret\_group\_id](#input\_sm\_boundary\_worker\_secret\_group\_id) | ID of an existing Secrets Manager secret group for the workers' secrets. The prereqs module creates one. The module stores there the API key that can use the worker-auth key and the settings a worker needs to join the controllers. When `null`, the module creates the group. | `string` | `null` | no |
 | <a name="input_vm_boot_disk_configuration"></a> [vm\_boot\_disk\_configuration](#input\_vm\_boot\_disk\_configuration) | The boot volume configuration to use for the controllers | <pre>object(<br/>    {<br/>      volume_profile = string<br/>      volume_size    = number<br/>    }<br/>  )</pre> | <pre>{<br/>  "volume_profile": "general-purpose",<br/>  "volume_size": 100<br/>}</pre> | no |
 | <a name="input_vm_image_id"></a> [vm\_image\_id](#input\_vm\_image\_id) | Image ID for the controllers, in place of the stock image looked up for `vm_os_distro`. Ubuntu and Red Hat Enterprise Linux on amd64 are supported. | `string` | `null` | no |
 | <a name="input_vm_os_distro"></a> [vm\_os\_distro](#input\_vm\_os\_distro) | Distribution of the IBM stock image to look up for the controllers when `vm_image_id` is `null`. The newest image of the newest release is used. | `string` | `"ubuntu"` | no |
@@ -196,16 +199,13 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | Name | Description |
 | ---- | ----------- |
 | <a name="output_boundary_url"></a> [boundary\_url](#output\_boundary\_url) | URL of the Boundary API, based on `boundary_fqdn`. |
-| <a name="output_controller_cluster_addresses"></a> [controller\_cluster\_addresses](#output\_controller\_cluster\_addresses) | Addresses of the controllers for workers to connect to on port 9201. |
 | <a name="output_controller_security_group_id"></a> [controller\_security\_group\_id](#output\_controller\_security\_group\_id) | ID of the controllers' security group. |
 | <a name="output_key_protect_endpoint"></a> [key\_protect\_endpoint](#output\_key\_protect\_endpoint) | Private endpoint of the Key Protect instance holding the Boundary keys. |
 | <a name="output_key_protect_recovery_key_id"></a> [key\_protect\_recovery\_key\_id](#output\_key\_protect\_recovery\_key\_id) | ID of the Key Protect recovery key, for configuring Boundary after the controllers are deployed. |
-| <a name="output_key_protect_worker_auth_key_id"></a> [key\_protect\_worker\_auth\_key\_id](#output\_key\_protect\_worker\_auth\_key\_id) | ID of the Key Protect key workers authenticate to the controllers with. |
 | <a name="output_session_recording_bucket_name"></a> [session\_recording\_bucket\_name](#output\_session\_recording\_bucket\_name) | Name of the Cloud Object Storage bucket for session recordings. |
 | <a name="output_session_recording_endpoint"></a> [session\_recording\_endpoint](#output\_session\_recording\_endpoint) | Direct S3 endpoint of the session recording bucket, for workers in the VPC. |
 | <a name="output_sm_bootstrap_secret_group_id"></a> [sm\_bootstrap\_secret\_group\_id](#output\_sm\_bootstrap\_secret\_group\_id) | ID of the Secrets Manager secret group holding the secrets for configuring Boundary after the controllers are deployed. |
 | <a name="output_sm_recovery_kms_api_key_crn"></a> [sm\_recovery\_kms\_api\_key\_crn](#output\_sm\_recovery\_kms\_api\_key\_crn) | CRN of the Secrets Manager secret holding the API key that can use the recovery key. |
 | <a name="output_sm_session_recording_hmac_key_crn"></a> [sm\_session\_recording\_hmac\_key\_crn](#output\_sm\_session\_recording\_hmac\_key\_crn) | CRN of the Secrets Manager secret holding the HMAC credentials for session recordings. |
-| <a name="output_sm_worker_kms_api_key_crn"></a> [sm\_worker\_kms\_api\_key\_crn](#output\_sm\_worker\_kms\_api\_key\_crn) | CRN of the Secrets Manager secret holding the API key that can use the worker-auth key. |
-| <a name="output_sm_worker_secret_group_id"></a> [sm\_worker\_secret\_group\_id](#output\_sm\_worker\_secret\_group\_id) | ID of the Secrets Manager secret group holding the workers' secrets. |
+| <a name="output_sm_worker_secret_group_id"></a> [sm\_worker\_secret\_group\_id](#output\_sm\_worker\_secret\_group\_id) | ID of the Secrets Manager secret group holding the workers' secrets, for the worker module's `sm_worker_secret_group_id`. |
 <!-- END_TF_DOCS -->

@@ -194,6 +194,13 @@ override_resource {
   }
 }
 
+override_data {
+  target = data.ibm_sm_secret_group.worker
+  values = {
+    name = "test-boundary-worker"
+  }
+}
+
 override_resource {
   target = ibm_sm_secret_group.bootstrap
   values = {
@@ -775,5 +782,43 @@ run "security_groups_are_created_when_none_is_given" {
   assert {
     condition     = length(ibm_is_security_group.controller) == 1 && length(ibm_is_security_group.api_lb) == 1
     error_message = "With no group given the module creates its own."
+  }
+}
+
+run "workers_settings_are_handed_over_in_the_worker_secret_group" {
+  command = apply
+
+  assert {
+    condition     = ibm_sm_arbitrary_secret.worker_config.secret_group_id == "ffffffff-0000-0000-0000-00000000000a" && ibm_sm_arbitrary_secret.worker_config.name == "test-boundary-worker-config"
+    error_message = "The workers' settings are one secret in the worker group, named after the group."
+  }
+
+  assert {
+    condition = jsondecode(nonsensitive(ibm_sm_arbitrary_secret.worker_config.payload)) == {
+      controller_cluster_addresses   = ["10.0.1.10", "10.0.17.10", "10.0.33.10"]
+      key_protect_instance_guid      = "cccccccc-0000-0000-0000-000000000001"
+      key_protect_endpoint           = "https://mock-instance.api.private.eu-gb.kms.appdomain.cloud"
+      key_protect_worker_auth_key_id = "mock-key-worker-auth"
+      kms_api_key_secret_id          = "eeeeeeee-0000-0000-0000-000000000001"
+    }
+    error_message = "The secret holds the controllers' addresses, the key references and the ID of the worker key's API key secret, and no credential."
+  }
+
+  assert {
+    condition     = !strcontains(nonsensitive(ibm_sm_arbitrary_secret.worker_config.payload), "mock-api-key")
+    error_message = "No API key is in the settings secret."
+  }
+}
+
+run "given_worker_secret_group_is_used" {
+  command = apply
+
+  variables {
+    sm_boundary_worker_secret_group_id = "ffffffff-0000-0000-0000-0000000000cc"
+  }
+
+  assert {
+    condition     = length(ibm_sm_secret_group.worker) == 0 && ibm_sm_arbitrary_secret.worker_config.secret_group_id == "ffffffff-0000-0000-0000-0000000000cc" && ibm_sm_arbitrary_secret.kms_api_key["worker"].secret_group_id == "ffffffff-0000-0000-0000-0000000000cc" && output.sm_worker_secret_group_id == "ffffffff-0000-0000-0000-0000000000cc"
+    error_message = "A given worker secret group holds the worker's key and settings, and none is created."
   }
 }
