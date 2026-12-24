@@ -3,6 +3,7 @@ set -Eeuo pipefail
 trap 'log "ERROR" "Command failed at line $LINENO (exit $?)"' ERR
 
 LOGFILE="/var/log/boundary-cloud-init.log"
+MAINTENANCE_LOGFILE="/var/log/boundary-maintenance.log"
 SYSTEMD_DIR="/etc/systemd/system"
 BOUNDARY_DIR_CONFIG="/etc/boundary.d"
 BOUNDARY_CONFIG_PATH="$BOUNDARY_DIR_CONFIG/controller.hcl"
@@ -152,7 +153,7 @@ function install_logs_agent() {
 [INPUT]
   Name              tail
   Tag               host.*
-  Path              $LOGFILE,$BOUNDARY_DIR_LOGS/*.log
+  Path              $LOGFILE,$MAINTENANCE_LOGFILE,$BOUNDARY_DIR_LOGS/*.log
   Path_Key          file
   DB                /var/lib/fluent-bit/fluent-bit.DB
   Buffer_Chunk_Size 32KB
@@ -348,6 +349,8 @@ Description=Fetch the Boundary TLS certificate from Secrets Manager and reload B
 [Service]
 Type=oneshot
 ExecStart=/usr/local/sbin/boundary-tls-refresh
+StandardOutput=append:$MAINTENANCE_LOGFILE
+StandardError=append:$MAINTENANCE_LOGFILE
 EOF
   cat > "$SYSTEMD_DIR/boundary-tls-refresh.timer" <<EOF
 [Unit]

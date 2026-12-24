@@ -470,7 +470,7 @@ run "database_command_output_stays_on_the_node" {
   }
 
   assert {
-    condition     = alltrue([for script in local.user_data_rendered : strcontains(script, "Path              $LOGFILE,$BOUNDARY_DIR_LOGS/*.log\n") && length(regexall("\\[INPUT\\]\n  Name              tail\n", script)) == 1 && length(regexall("\\[INPUT\\]", script)) == 1 && can(regex("Name    grep\n  Match   \\*\n  Exclude log postgresql://", script))])
+    condition     = alltrue([for script in local.user_data_rendered : strcontains(script, "Path              $LOGFILE,$MAINTENANCE_LOGFILE,$BOUNDARY_DIR_LOGS/*.log\n") && length(regexall("\\[INPUT\\]\n  Name              tail\n", script)) == 1 && length(regexall("\\[INPUT\\]", script)) == 1 && can(regex("Name    grep\n  Match   \\*\n  Exclude log postgresql://", script))])
     error_message = "The agent reads the startup log and the event directory through one file input, and drops any record holding a database URL."
   }
 }
@@ -893,5 +893,14 @@ run "edge_ranges_only_when_proxied" {
   assert {
     condition     = length(ibm_is_security_group_rule.api_lb_ingress_443_edge) == 0 && length(data.ibm_cis_ip_addresses.edge) == 0
     error_message = "Without a proxied record the edge's ranges are neither read nor admitted."
+  }
+}
+
+run "timer_output_reaches_the_log_agent" {
+  command = apply
+
+  assert {
+    condition     = alltrue([for script in local.user_data_rendered : length(regexall("\\nExecStart=/usr/local/sbin/boundary-tls-refresh\\nStandardOutput=append:\\$MAINTENANCE_LOGFILE\\nStandardError=append:\\$MAINTENANCE_LOGFILE\\n", script)) == 1 && length(regexall("\\n  Path +\\$LOGFILE,\\$MAINTENANCE_LOGFILE,", script)) == 1])
+    error_message = "The timer's service writes to a file, and the log agent reads it: it does not read the journal."
   }
 }
