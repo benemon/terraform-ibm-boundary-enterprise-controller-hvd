@@ -7,6 +7,7 @@ locals {
   user_data_args = {
     friendly_name_prefix     = var.friendly_name_prefix
     boundary_version         = var.boundary_version
+    auth_token_time_to_live  = var.boundary_auth_token_time_to_live == null ? "" : var.boundary_auth_token_time_to_live
     additional_package_names = join(" ", var.additional_package_names)
 
     node_api_key     = ibm_iam_service_api_key.node.apikey

@@ -39,10 +39,11 @@ module "boundary" {
   #------------------------------------------------------------------------------
   # Boundary configuration settings
   #------------------------------------------------------------------------------
-  boundary_fqdn            = var.boundary_fqdn
-  boundary_version         = var.boundary_version
-  enable_session_recording = var.enable_session_recording
-  cos_instance_crn         = var.cos_instance_crn
+  boundary_fqdn                    = var.boundary_fqdn
+  boundary_version                 = var.boundary_version
+  boundary_auth_token_time_to_live = var.boundary_auth_token_time_to_live
+  enable_session_recording         = var.enable_session_recording
+  cos_instance_crn                 = var.cos_instance_crn
 
   #------------------------------------------------------------------------------
   # Networking

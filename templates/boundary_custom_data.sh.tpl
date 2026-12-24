@@ -380,6 +380,9 @@ disable_mlock = true
 controller {
   name                = "$(hostname -s)"
   public_cluster_addr = "${cluster_addr}"
+%{ if auth_token_time_to_live != "" ~}
+  auth_token_time_to_live = "${auth_token_time_to_live}"
+%{ endif ~}
 
   database {
     url           = "file://$BOUNDARY_DIR_CONFIG/database-url"

@@ -835,3 +835,35 @@ run "database_is_encrypted_with_the_given_key" {
     error_message = "The database must use the given key."
   }
 }
+
+run "auth_token_lifetime" {
+  command = apply
+
+  variables {
+    boundary_auth_token_time_to_live = "8h"
+  }
+
+  assert {
+    condition     = alltrue([for script in local.user_data_rendered : length(regexall("controller \\{[^}]*auth_token_time_to_live = \"8h\"", script)) == 1])
+    error_message = "The sign-in lifetime is set in the controller stanza of every controller."
+  }
+}
+
+run "auth_token_lifetime_default_is_boundarys" {
+  command = apply
+
+  assert {
+    condition     = alltrue([for script in local.user_data_rendered : !strcontains(script, "auth_token_time_to_live")])
+    error_message = "Without the input the setting is absent, so Boundary's default applies."
+  }
+}
+
+run "auth_token_lifetime_rejects_a_bare_number" {
+  command = plan
+
+  variables {
+    boundary_auth_token_time_to_live = "8"
+  }
+
+  expect_failures = [var.boundary_auth_token_time_to_live]
+}

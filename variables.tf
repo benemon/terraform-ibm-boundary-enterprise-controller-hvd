@@ -135,6 +135,17 @@ variable "boundary_version" {
   }
 }
 
+variable "boundary_auth_token_time_to_live" {
+  type        = string
+  description = "Longest time a sign-in to Boundary lasts, as a Go duration such as `8h`. When `null`, Boundary's default of 7 days applies. Signing out of Boundary Desktop does not end the client agent's sign-in."
+  default     = null
+
+  validation {
+    condition     = var.boundary_auth_token_time_to_live == null ? true : can(regex("^([0-9]+(h|m|s))+$", var.boundary_auth_token_time_to_live))
+    error_message = "Value must be a Go duration in hours, minutes and seconds, such as `8h` or `1h30m`."
+  }
+}
+
 variable "enable_session_recording" {
   type        = bool
   description = "Boolean to enable session recording: a `bsr` key, a Cloud Object Storage bucket and HMAC credentials for it. If `true`, `cos_instance_crn` is also required."
