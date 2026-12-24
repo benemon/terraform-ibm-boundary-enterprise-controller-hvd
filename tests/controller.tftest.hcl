@@ -187,13 +187,6 @@ override_data {
   }
 }
 
-override_resource {
-  target = ibm_sm_secret_group.worker
-  values = {
-    secret_group_id = "ffffffff-0000-0000-0000-00000000000a"
-  }
-}
-
 override_data {
   target = data.ibm_sm_secret_group.worker
   values = {
@@ -245,6 +238,7 @@ variables {
   sm_boundary_database_password_crn      = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:aaaaaaaa-0000-0000-0000-000000000003"
   sm_boundary_database_user_password_crn = "crn:v1:bluemix:public:secrets-manager:eu-gb:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555:secret:aaaaaaaa-0000-0000-0000-000000000004"
   sm_boundary_secret_group_id            = "bbbbbbbb-0000-0000-0000-000000000001"
+  sm_boundary_worker_secret_group_id     = "ffffffff-0000-0000-0000-00000000000a"
   vpc_id                                 = "r018-00000000-0000-0000-0000-000000000000"
   controller_subnet_ids                  = ["0000-00000000-0000-0000-0000-000000000001", "0000-00000000-0000-0000-0000-000000000002", "0000-00000000-0000-0000-0000-000000000003"]
   api_lb_subnet_ids                      = ["0000-00000000-0000-0000-0000-000000000004", "0000-00000000-0000-0000-0000-000000000005", "0000-00000000-0000-0000-0000-000000000006"]
@@ -807,19 +801,6 @@ run "workers_settings_are_handed_over_in_the_worker_secret_group" {
   assert {
     condition     = !strcontains(nonsensitive(ibm_sm_arbitrary_secret.worker_config.payload), "mock-api-key")
     error_message = "No API key is in the settings secret."
-  }
-}
-
-run "given_worker_secret_group_is_used" {
-  command = apply
-
-  variables {
-    sm_boundary_worker_secret_group_id = "ffffffff-0000-0000-0000-0000000000cc"
-  }
-
-  assert {
-    condition     = length(ibm_sm_secret_group.worker) == 0 && ibm_sm_arbitrary_secret.worker_config.secret_group_id == "ffffffff-0000-0000-0000-0000000000cc" && ibm_sm_arbitrary_secret.kms_api_key["worker"].secret_group_id == "ffffffff-0000-0000-0000-0000000000cc" && output.sm_worker_secret_group_id == "ffffffff-0000-0000-0000-0000000000cc"
-    error_message = "A given worker secret group holds the worker's key and settings, and none is created."
   }
 }
 

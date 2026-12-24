@@ -21,11 +21,6 @@ output "key_protect_recovery_key_id" {
   value       = module.boundary.key_protect_recovery_key_id
 }
 
-output "sm_worker_secret_group_id" {
-  description = "ID of the Secrets Manager secret group holding the workers' secrets."
-  value       = module.boundary.sm_worker_secret_group_id
-}
-
 output "sm_bootstrap_secret_group_id" {
   description = "ID of the Secrets Manager secret group holding the secrets for configuring Boundary after the controllers are deployed."
   value       = module.boundary.sm_bootstrap_secret_group_id

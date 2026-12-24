@@ -52,7 +52,7 @@ The load balancer's security group is the only control on who reaches the Bounda
 
 Workers connect to each controller on 9201. Allow them with `sg_allow_ingress_boundary_9201` or `cidr_allow_ingress_boundary_9201`.
 
-The module stores what a worker needs to join the controllers in the worker secret group: the controllers' addresses, the Key Protect endpoint, the worker-auth key's ID, and the API key that can use that key. The worker module reads them from the group, so it is given the group's ID and nothing else from this module. The prereqs module creates the group and gives both modules its ID; without it, pass this module's `sm_worker_secret_group_id` output to the worker module.
+The module stores what a worker needs to join the controllers in the worker secret group: the controllers' addresses, the Key Protect endpoint, the worker-auth key's ID, and the API key that can use that key. The worker module reads them from the group, so it is given the group's ID and nothing else from this module. Give both modules the same group's ID. The prereqs module creates the group and writes its ID into both modules' tfvars files.
 
 Workers trust what they find in that group. Give write access to it only to whoever deploys the controllers: anyone who can write there can change the controllers a new worker connects to.
 

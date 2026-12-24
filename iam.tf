@@ -57,7 +57,7 @@ locals {
   # Where each identity's API key is kept: only the reader of that group can use those keys.
   kms_api_key_secret_group = {
     controller = var.sm_boundary_secret_group_id
-    worker     = local.worker_secret_group_id
+    worker     = var.sm_boundary_worker_secret_group_id
     recovery   = ibm_sm_secret_group.bootstrap.secret_group_id
   }
 }
@@ -96,24 +96,10 @@ resource "ibm_iam_service_api_key" "kms" {
 #------------------------------------------------------------------------------
 # Secret groups and secrets
 #------------------------------------------------------------------------------
-locals {
-  worker_secret_group_id = var.sm_boundary_worker_secret_group_id != null ? var.sm_boundary_worker_secret_group_id : ibm_sm_secret_group.worker[0].secret_group_id
-}
-
-# Created only when no group is given.
-resource "ibm_sm_secret_group" "worker" {
-  count = var.sm_boundary_worker_secret_group_id == null ? 1 : 0
-
-  instance_id = local.sm_instance_guid
-  region      = local.sm_region
-  name        = "${var.friendly_name_prefix}-boundary-worker"
-  description = "Boundary worker secrets."
-}
-
 data "ibm_sm_secret_group" "worker" {
   instance_id     = local.sm_instance_guid
   region          = local.sm_region
-  secret_group_id = local.worker_secret_group_id
+  secret_group_id = var.sm_boundary_worker_secret_group_id
 }
 
 # What a worker needs to join the controllers. The worker module finds it by this name in the group it is
@@ -121,7 +107,7 @@ data "ibm_sm_secret_group" "worker" {
 resource "ibm_sm_arbitrary_secret" "worker_config" {
   instance_id     = local.sm_instance_guid
   region          = local.sm_region
-  secret_group_id = local.worker_secret_group_id
+  secret_group_id = var.sm_boundary_worker_secret_group_id
   name            = "${data.ibm_sm_secret_group.worker.name}-config"
   description     = "Controller addresses and worker-auth key references for Boundary workers, as JSON. Holds no credential."
   payload = jsonencode({

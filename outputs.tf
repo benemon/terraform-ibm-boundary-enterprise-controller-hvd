@@ -21,11 +21,6 @@ output "key_protect_recovery_key_id" {
   value       = ibm_kms_key.boundary["recovery"].key_id
 }
 
-output "sm_worker_secret_group_id" {
-  description = "ID of the Secrets Manager secret group holding the workers' secrets, for the worker module's `sm_worker_secret_group_id`."
-  value       = local.worker_secret_group_id
-}
-
 output "sm_bootstrap_secret_group_id" {
   description = "ID of the Secrets Manager secret group holding the secrets for configuring Boundary after the controllers are deployed."
   value       = ibm_sm_secret_group.bootstrap.secret_group_id

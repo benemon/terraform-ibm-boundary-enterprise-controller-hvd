@@ -9,6 +9,7 @@ Terraform module aligned with HashiCorp Validated Designs (HVD) to deploy Bounda
 * IBM Cloud account that Boundary will be hosted in with permissions to provision these [resources](#resources) via Terraform CLI
 * A VPC with subnets for the controllers and separate subnets for the load balancer, with outbound internet access for the controllers
 * A [Secrets Manager](https://cloud.ibm.com/docs/secrets-manager) instance with one secret group holding the Boundary license, the TLS certificate and private key as one certificate secret, and the passwords of the database's `admin` user and of the user the controllers connect as
+* A second secret group in that instance for the workers, which the workers can read and the controllers' secrets are not in
 * A [Key Protect or Key Protect Dedicated](https://cloud.ibm.com/docs/key-protect) instance
 * An [IBM Cloud Logs](https://cloud.ibm.com/docs/cloud-logs) instance, which the controllers send their logs to
 * (Optional) A [DNS Services](https://cloud.ibm.com/docs/dns-svcs) private zone or a [Cloud Internet Services](https://cloud.ibm.com/docs/cis) domain for the Boundary name
@@ -41,7 +42,7 @@ The `terraform-ibm-prereqs` module creates all of these except the DNS Services 
 | Worker key service | | The worker-auth key |
 | Recovery key service | | The recovery key |
 
-The API key of each key service identity is a Secrets Manager secret: the controller's in the controller secret group, the worker's in a worker secret group and the recovery key's in a bootstrap secret group. This module creates the last two groups and outputs their IDs. A worker can therefore read nothing of the controllers'.
+The API key of each key service identity is a Secrets Manager secret: the controller's in the controller secret group, the worker's in the worker secret group and the recovery key's in a bootstrap secret group, which this module creates and outputs the ID of. A worker can therefore read nothing of the controllers'.
 
 ## After the controllers are deployed
 
@@ -130,7 +131,6 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | [ibm_sm_arbitrary_secret.session_recording_hmac_key](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_arbitrary_secret.worker_config](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_arbitrary_secret) | resource |
 | [ibm_sm_secret_group.bootstrap](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
-| [ibm_sm_secret_group.worker](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/resources/sm_secret_group) | resource |
 | [ibm_database_connection.boundary](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/database_connection) | data source |
 | [ibm_is_images.stock](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_images) | data source |
 | [ibm_is_subnet.api_lb](https://registry.terraform.io/providers/IBM-Cloud/ibm/latest/docs/data-sources/is_subnet) | data source |
@@ -157,6 +157,7 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | <a name="input_sm_boundary_license_crn"></a> [sm\_boundary\_license\_crn](#input\_sm\_boundary\_license\_crn) | CRN of the Secrets Manager secret holding the Boundary license file contents. | `string` | n/a | yes |
 | <a name="input_sm_boundary_secret_group_id"></a> [sm\_boundary\_secret\_group\_id](#input\_sm\_boundary\_secret\_group\_id) | ID of the Secrets Manager secret group that holds the Boundary secrets. The controllers are given read access to this group, and the key-service API key this module creates for them is stored in it. | `string` | n/a | yes |
 | <a name="input_sm_boundary_tls_crn"></a> [sm\_boundary\_tls\_crn](#input\_sm\_boundary\_tls\_crn) | CRN of the Secrets Manager imported or public certificate secret holding the Boundary TLS certificate and private key. | `string` | n/a | yes |
+| <a name="input_sm_boundary_worker_secret_group_id"></a> [sm\_boundary\_worker\_secret\_group\_id](#input\_sm\_boundary\_worker\_secret\_group\_id) | ID of the Secrets Manager secret group for the workers' secrets. The module stores there the API key that can use the worker-auth key and the settings a worker needs to join the controllers. | `string` | n/a | yes |
 | <a name="input_vpc_id"></a> [vpc\_id](#input\_vpc\_id) | ID of the VPC to deploy Boundary into. | `string` | n/a | yes |
 | <a name="input_additional_package_names"></a> [additional\_package\_names](#input\_additional\_package\_names) | List of additional repository package names to install. | `set(string)` | `[]` | no |
 | <a name="input_api_lb_is_internal"></a> [api\_lb\_is\_internal](#input\_api\_lb\_is\_internal) | Boolean to create an internal (private) API load balancer. When `false` the load balancer is public. | `bool` | `true` | no |
@@ -188,7 +189,6 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | <a name="input_sg_allow_ingress_boundary_443"></a> [sg\_allow\_ingress\_boundary\_443](#input\_sg\_allow\_ingress\_boundary\_443) | List of security group IDs to allow ingress traffic on port 443 to the API load balancer. | `list(string)` | `[]` | no |
 | <a name="input_sg_allow_ingress_boundary_9201"></a> [sg\_allow\_ingress\_boundary\_9201](#input\_sg\_allow\_ingress\_boundary\_9201) | List of security group IDs to allow ingress traffic on port 9201 to the controllers, for workers. | `list(string)` | `[]` | no |
 | <a name="input_sg_allow_ingress_vm_ssh"></a> [sg\_allow\_ingress\_vm\_ssh](#input\_sg\_allow\_ingress\_vm\_ssh) | List of security group IDs to allow SSH ingress to the controllers. | `list(string)` | `[]` | no |
-| <a name="input_sm_boundary_worker_secret_group_id"></a> [sm\_boundary\_worker\_secret\_group\_id](#input\_sm\_boundary\_worker\_secret\_group\_id) | ID of an existing Secrets Manager secret group for the workers' secrets. The prereqs module creates one. The module stores there the API key that can use the worker-auth key and the settings a worker needs to join the controllers. When `null`, the module creates the group. | `string` | `null` | no |
 | <a name="input_vm_boot_disk_configuration"></a> [vm\_boot\_disk\_configuration](#input\_vm\_boot\_disk\_configuration) | The boot volume configuration to use for the controllers | <pre>object(<br/>    {<br/>      volume_profile = string<br/>      volume_size    = number<br/>    }<br/>  )</pre> | <pre>{<br/>  "volume_profile": "general-purpose",<br/>  "volume_size": 100<br/>}</pre> | no |
 | <a name="input_vm_image_id"></a> [vm\_image\_id](#input\_vm\_image\_id) | Image ID for the controllers, in place of the stock image looked up for `vm_os_distro`. Ubuntu and Red Hat Enterprise Linux on amd64 are supported. | `string` | `null` | no |
 | <a name="input_vm_os_distro"></a> [vm\_os\_distro](#input\_vm\_os\_distro) | Distribution of the IBM stock image to look up for the controllers when `vm_image_id` is `null`. The newest image of the newest release is used. | `string` | `"ubuntu"` | no |
@@ -209,5 +209,4 @@ Each controller's startup script writes `/var/log/boundary-cloud-init.log`, whic
 | <a name="output_sm_bootstrap_secret_group_id"></a> [sm\_bootstrap\_secret\_group\_id](#output\_sm\_bootstrap\_secret\_group\_id) | ID of the Secrets Manager secret group holding the secrets for configuring Boundary after the controllers are deployed. |
 | <a name="output_sm_recovery_kms_api_key_crn"></a> [sm\_recovery\_kms\_api\_key\_crn](#output\_sm\_recovery\_kms\_api\_key\_crn) | CRN of the Secrets Manager secret holding the API key that can use the recovery key. |
 | <a name="output_sm_session_recording_hmac_key_crn"></a> [sm\_session\_recording\_hmac\_key\_crn](#output\_sm\_session\_recording\_hmac\_key\_crn) | CRN of the Secrets Manager secret holding the HMAC credentials for session recordings. |
-| <a name="output_sm_worker_secret_group_id"></a> [sm\_worker\_secret\_group\_id](#output\_sm\_worker\_secret\_group\_id) | ID of the Secrets Manager secret group holding the workers' secrets, for the worker module's `sm_worker_secret_group_id`. |
 <!-- END_TF_DOCS -->
