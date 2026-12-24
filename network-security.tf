@@ -18,6 +18,25 @@ resource "ibm_is_security_group" "api_lb" {
   tags           = var.resource_tags
 }
 
+# The address ranges of the Cloud Internet Services edge, which change: IBM publishes them.
+data "ibm_cis_ip_addresses" "edge" {
+  count = var.boundary_public_dns_record_proxied ? 1 : 0
+}
+
+# A proxied record sends clients to the edge, and the edge to the load balancer.
+resource "ibm_is_security_group_rule" "api_lb_ingress_443_edge" {
+  for_each = toset(var.boundary_public_dns_record_proxied ? data.ibm_cis_ip_addresses.edge[0].ipv4_cidrs : [])
+
+  group     = local.api_lb_security_group_id
+  direction = "inbound"
+  remote    = each.value
+
+  tcp {
+    port_min = 443
+    port_max = 443
+  }
+}
+
 resource "ibm_is_security_group_rule" "api_lb_ingress_443_cidr" {
   count = length(var.cidr_allow_ingress_boundary_443)
 

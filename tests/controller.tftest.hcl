@@ -566,6 +566,18 @@ run "proxied_public_record" {
     cis_domain_id                      = "0123456789abcdef0123456789abcdef"
   }
 
+  override_data {
+    target = data.ibm_cis_ip_addresses.edge
+    values = {
+      ipv4_cidrs = ["198.51.100.0/24", "203.0.113.0/24"]
+    }
+  }
+
+  assert {
+    condition     = sort([for r in ibm_is_security_group_rule.api_lb_ingress_443_edge : "${r.remote}:${r.tcp[0].port_min}-${r.tcp[0].port_max}:${r.direction}"]) == tolist(["198.51.100.0/24:443-443:inbound", "203.0.113.0/24:443-443:inbound"]) && length(ibm_is_security_group_rule.api_lb_ingress_443_cidr) == 0
+    error_message = "With a proxied record the load balancer admits the edge's ranges on 443 and no other range unless given."
+  }
+
   assert {
     condition     = ibm_cis_dns_record.boundary[0].proxied == true && ibm_cis_dns_record.boundary[0].ttl == 1 && ibm_cis_dns_record.boundary[0].name == "boundary.example.com" && ibm_is_lb.api.type == "public"
     error_message = "A proxied record takes the automatic TTL and points at a public load balancer."
@@ -866,4 +878,20 @@ run "auth_token_lifetime_rejects_a_bare_number" {
   }
 
   expect_failures = [var.boundary_auth_token_time_to_live]
+}
+
+run "edge_ranges_only_when_proxied" {
+  command = plan
+
+  variables {
+    api_lb_is_internal                = false
+    create_boundary_public_dns_record = true
+    cis_instance_crn                  = "crn:v1:bluemix:public:internet-svcs:global:a/0123456789abcdef0123456789abcdef:11111111-2222-3333-4444-555555555555::"
+    cis_domain_id                     = "0123456789abcdef0123456789abcdef"
+  }
+
+  assert {
+    condition     = length(ibm_is_security_group_rule.api_lb_ingress_443_edge) == 0 && length(data.ibm_cis_ip_addresses.edge) == 0
+    error_message = "Without a proxied record the edge's ranges are neither read nor admitted."
+  }
 }

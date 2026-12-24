@@ -22,7 +22,7 @@ cis_domain_id                     = "<domain-id>"
 
 The record resolves to the load balancer's addresses, which are private when `api_lb_is_internal` is `true`.
 
-Use this or a private zone for a domain, not both. A private zone attached to the VPC answers for the whole domain there.
+A private zone attached to the VPC answers for the whole domain there. When the VPC has one for the same domain, set `create_boundary_dns_record` as well, or nothing inside the VPC resolves the Boundary name.
 
 ### Proxied through Cloud Internet Services
 
@@ -30,10 +30,9 @@ Use this or a private zone for a domain, not both. A private zone attached to th
 api_lb_is_internal                 = false
 create_boundary_public_dns_record  = true
 boundary_public_dns_record_proxied = true
-cidr_allow_ingress_boundary_443    = ["<cloud internet services address ranges>"]
 ```
 
-Clients then reach the Boundary API through the Cloud Internet Services edge, and the load balancer admits the edge's address ranges only. With a proxied record:
+Clients then reach the Boundary API through the Cloud Internet Services edge. The load balancer admits the edge's address ranges, which the module reads from IBM, and whatever is in `cidr_allow_ingress_boundary_443`: leave that empty for the edge to be the only way in. With a proxied record:
 
 * Boundary records the edge's address as the client's.
 * The edge verifies the controllers' certificate by default: use a certificate from a public authority, or relax the domain's TLS mode.
